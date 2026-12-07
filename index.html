@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Automatic Garage Door Simulator</title>
+<meta name="claude:search" content="Interactive simulation of an Arduino automatic garage door. Two IR sensors detect a car, a servo motor opens and closes the door, and a live serial monitor prints events. Drive the car in or out, or drag it by hand. Also called a smart garage or Arduino servo gate simulator.">
+<style>
+:root{--bg:#dfe5e8;--panel:#fff;--text:#1d252c;--muted:#5b6770;--line:#b9c3c9;--sky:#c9dbe6;--ground:#4a5159;--wall:#aab4ba;--inside:#8e99a0;--door:#f2f4f5;--accent:#ff6a13;--ok:#1f9d5c;--hit:#e5322d;--term:#10161b;--termtext:#7dff9f;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#12171b;--panel:#1c242a;--text:#e8edf0;--muted:#97a4ad;--line:#33414a;--sky:#223340;--ground:#2c3238;--wall:#46535c;--inside:#2f3a41;--door:#cdd4d8;--term:#080b0d}}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:980px;margin:0 auto;padding:18px 14px 32px}
+h1{font-size:1.5rem;margin:0 0 4px;letter-spacing:-.01em}
+p.sub{margin:0 0 14px;color:var(--muted);max-width:60ch}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px;margin-bottom:12px}
+svg{width:100%;height:auto;display:block;border-radius:6px}
+.sky{fill:var(--sky)}.gr{fill:var(--ground)}.wall{fill:var(--wall)}.ins{fill:var(--inside)}.door{fill:var(--door);stroke:#8a959c}
+.beam{stroke:var(--ok);stroke-width:4;stroke-dasharray:8 6}.beam.on{stroke:var(--hit);stroke-width:7}
+.sbox{fill:#2a3238;stroke:var(--ok);stroke-width:3}.sbox.on{stroke:var(--hit)}
+.lbl{font:600 22px system-ui,sans-serif;fill:#fff}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+button{font:inherit;font-weight:600;padding:9px 14px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--text);cursor:pointer;min-height:44px}
+button.primary{background:var(--accent);border-color:var(--accent);color:#1a0c00}
+button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.pill{padding:4px 10px;border-radius:99px;border:1px solid var(--line);font-size:.9rem;font-variant-numeric:tabular-nums}
+.pill.on{background:var(--hit);border-color:var(--hit);color:#fff}
+.pill.ok{background:var(--ok);border-color:var(--ok);color:#fff}
+input[type=range]{width:100%;accent-color:var(--accent);height:32px}
+.grid{display:grid;grid-template-columns:1fr;gap:12px}
+@media(min-width:760px){.grid{grid-template-columns:1fr 1fr}}
+#serial{background:var(--term);color:var(--termtext);font:13px/1.45 ui-monospace,Menlo,Consolas,monospace;height:230px;overflow:auto;padding:10px;border-radius:6px;margin:0;white-space:pre-wrap}
+h2{font-size:1rem;margin:0 0 8px}
+pre.code{background:var(--term);color:#d7e2e8;font:12px/1.45 ui-monospace,Menlo,Consolas,monospace;padding:10px;border-radius:6px;overflow-x:auto;margin:8px 0 0}
+ol{margin:0;padding-left:20px}
+.wire{fill:none;stroke-width:3;stroke-linejoin:round}.ct{font:13px system-ui,sans-serif;fill:#fff}.tt{font:600 14px system-ui,sans-serif;fill:var(--text)}
+</style>
+</head>
+<body>
+<main>
+<h1>Automatic garage door simulator</h1>
+<p class="sub">Two IR sensors watch the driveway. A servo motor lifts the door when a car arrives and lowers it once the car is inside.</p>
+
+<div class="card">
+<svg viewBox="0 0 1000 420" role="img" aria-label="Side view of a garage with a car, two IR sensors and a servo-driven door">
+<defs><clipPath id="clip"><rect x="480" y="150" width="60" height="200"/></clipPath></defs>
+<rect class="sky" width="1000" height="350"/>
+<rect class="gr" y="350" width="1000" height="70"/>
+<rect x="0" y="372" width="1000" height="6" fill="#e9c24a" opacity=".7" stroke-dasharray="40 30"/>
+<rect class="ins" x="500" y="150" width="500" height="200"/>
+<rect class="wall" x="500" y="90" width="500" height="60"/>
+<rect class="wall" x="940" y="90" width="60" height="260"/>
+<rect x="480" y="70" width="520" height="22" fill="#6d7a83"/>
+<g clip-path="url(#clip)"><g id="doorg">
+<rect class="door" x="494" y="150" width="14" height="200"/>
+<g stroke="#8a959c" stroke-width="2"><line x1="494" x2="508" y1="190" y2="190"/><line x1="494" x2="508" y1="230" y2="230"/><line x1="494" x2="508" y1="270" y2="270"/><line x1="494" x2="508" y1="310" y2="310"/></g>
+</g></g>
+<rect class="wall" x="476" y="90" width="36" height="60"/>
+<!-- servo -->
+<rect x="540" y="100" width="70" height="40" rx="4" fill="#2f6fd1"/>
+<circle cx="575" cy="120" r="9" fill="#e9eef2"/>
+<line id="horn" x1="575" y1="120" x2="575" y2="92" stroke="#e9eef2" stroke-width="7" stroke-linecap="round"/>
+<text class="lbl" x="620" y="128" style="fill:#fff;font-size:18px">Servo <tspan id="ang">0°</tspan></text>
+<rect id="sg" x="830" y="100" width="100" height="36" rx="5" fill="#1f9d5c"/><text id="sgn" class="lbl" x="880" y="125" text-anchor="middle">FREE 2</text>
+<!-- sensors -->
+<line id="b1" class="beam" x1="400" x2="400" y1="262" y2="350"/>
+<rect id="s1b" class="sbox" x="382" y="236" width="36" height="28" rx="4"/>
+<text class="lbl" x="389" y="257">1</text>
+<line id="b2" class="beam" x1="560" x2="560" y1="262" y2="350"/>
+<rect id="s2b" class="sbox" x="542" y="236" width="36" height="28" rx="4"/>
+<text class="lbl" x="549" y="257">2</text>
+<!-- car -->
+<g id="carA" style="color:#e5322d">
+<rect x="0" y="300" width="160" height="40" rx="8" fill="currentColor"/>
+<path d="M28 300 L48 266 H112 L134 300Z" fill="#000" fill-opacity=".2"/>
+<path d="M54 298 L66 273 H80 V298Z M86 298 V273 H108 L122 298Z" fill="#cfe6f3"/>
+<rect x="148" y="312" width="10" height="8" fill="#ffd84a"/>
+<text class="lbl" x="70" y="332" style="font-size:24px">A</text><circle cx="38" cy="342" r="15" fill="#161a1d"/><circle cx="124" cy="342" r="15" fill="#161a1d"/>
+<circle cx="38" cy="342" r="6" fill="#aab"/><circle cx="124" cy="342" r="6" fill="#aab"/>
+</g>
+<text x="12" y="402" fill="#e9eef2" font-size="20" font-family="system-ui,sans-serif">Driveway</text>
+<text x="520" y="402" fill="#e9eef2" font-size="20" font-family="system-ui,sans-serif">Garage</text>
+</svg>
+<div class="row" style="margin-top:10px">
+<span class="pill" id="p1">IR 1: clear</span><span class="pill" id="p2">IR 2: clear</span><span class="pill" id="pd">Door: closed</span><span class="pill" id="pp">Parking: 0/2</span>
+</div>
+</div>
+
+<div class="grid">
+<div class="card">
+<h2>Controls</h2>
+<div id="carctl"></div>
+<button id="reset">Reset simulation</button>
+<h2 style="margin-top:12px">How it works</h2>
+<ol>
+<li>Either IR sensor sees the car, so the servo turns to 90° and opens the door.</li>
+<li>Both sensors stay clear for 1.5 seconds, so the servo returns to 0° and closes it.</li>
+<li>If a sensor trips while the door is closing, it opens again.</li>
+</ol>
+</div>
+<div class="card">
+<h2>Serial monitor (9600 baud)</h2>
+<pre id="serial" aria-live="off"></pre>
+</div>
+</div>
+
+<div class="card">
+<h2>Circuit</h2>
+<svg viewBox="0 0 920 470" role="img" aria-label="Wiring diagram: Arduino Uno with two IR sensors on D2 and D3, a servo on D9, shared 5V and GND, USB to the PC">
+<rect x="20" y="135" width="110" height="60" rx="6" fill="#3a4650"/><text class="ct" x="75" y="160" text-anchor="middle">PC</text><text class="ct" x="75" y="178" text-anchor="middle">Serial Monitor</text>
+<line x1="130" y1="165" x2="300" y2="165" stroke="#8e99a0" stroke-width="5"/><text class="tt" x="215" y="155" text-anchor="middle">USB cable</text>
+<rect x="300" y="145" width="40" height="40" rx="4" fill="#b8c0c6"/>
+<rect x="335" y="60" width="235" height="340" rx="10" fill="#0f6b6b"/>
+<text class="ct" x="452" y="100" text-anchor="middle" style="font-size:18px;font-weight:600">Arduino Uno</text>
+<g class="ct" text-anchor="end"><text x="558" y="94">D2</text><text x="558" y="204">D3</text><text x="558" y="314">D9</text></g>
+<g class="ct" text-anchor="middle"><text x="500" y="384">5V</text><text x="540" y="384">GND</text></g>
+<g fill="#e9eef2"><circle cx="570" cy="90" r="5"/><circle cx="570" cy="200" r="5"/><circle cx="570" cy="310" r="5"/><circle cx="500" cy="400" r="5"/><circle cx="540" cy="400" r="5"/></g>
+<g fill="#2a3238"><rect x="700" y="50" width="140" height="90" rx="6"/><rect x="700" y="170" width="140" height="90" rx="6"/><rect x="700" y="290" width="140" height="100" rx="6" fill="#2f6fd1"/></g>
+<text class="tt" x="770" y="42" text-anchor="middle">IR sensor 1</text><text class="tt" x="770" y="162" text-anchor="middle">IR sensor 2</text><text class="tt" x="770" y="282" text-anchor="middle">Servo motor</text>
+<g class="ct"><text x="710" y="94">OUT</text><text x="710" y="219">OUT</text><text x="710" y="314">Signal</text></g>
+<g class="ct" text-anchor="end"><text x="830" y="69">VCC</text><text x="830" y="119">GND</text><text x="830" y="189">VCC</text><text x="830" y="249">GND</text><text x="830" y="329">VCC</text><text x="830" y="369">GND</text></g>
+<polyline class="wire" stroke="#2fbf71" points="570,90 700,90"/>
+<polyline class="wire" stroke="#e9b800" points="570,200 640,200 640,215 700,215"/>
+<polyline class="wire" stroke="#ff6a13" points="570,310 700,310"/>
+<polyline class="wire" stroke="#e5322d" points="500,400 500,440 870,440 870,65"/>
+<polyline class="wire" stroke="#e5322d" points="840,65 870,65"/>
+<polyline class="wire" stroke="#e5322d" points="840,185 870,185"/><polyline class="wire" stroke="#e5322d" points="840,325 870,325"/>
+<polyline class="wire" stroke="var(--text)" points="540,400 540,455 895,455 895,115"/>
+<polyline class="wire" stroke="var(--text)" points="840,115 895,115"/><polyline class="wire" stroke="var(--text)" points="840,245 895,245"/><polyline class="wire" stroke="var(--text)" points="840,365 895,365"/>
+<g fill="#e5322d"><circle cx="870" cy="65" r="5"/><circle cx="870" cy="185" r="5"/><circle cx="870" cy="325" r="5"/></g>
+<g style="fill:var(--text)"><circle cx="895" cy="115" r="5"/><circle cx="895" cy="245" r="5"/><circle cx="895" cy="365" r="5"/></g>
+<text class="tt" x="600" y="434" style="fill:#e5322d">5V</text><text class="tt" x="600" y="449">GND</text>
+</svg>
+<ul style="margin:8px 0 0;padding-left:20px">
+<li>IR sensor 1 OUT goes to D2 and IR sensor 2 OUT goes to D3. The modules pull the pin LOW when a car is detected.</li>
+<li>Servo signal goes to D9. All VCC pins go to 5V and all GND pins go to GND.</li>
+<li>The USB cable powers the board and carries the Serial Monitor at 9600 baud. If the servo jitters, power it from a separate 5V supply and join the grounds.</li>
+</ul>
+</div>
+<div class="card">
+<details><summary><b>Arduino sketch for the real build</b></summary>
+<pre class="code">#include &lt;Servo.h&gt;
+Servo door;
+const int IR1 = 2, IR2 = 3;          // LOW = car detected
+unsigned long clearSince = 0;
+bool isOpen = false;
+
+void setup() {
+  Serial.begin(9600);
+  pinMode(IR1, INPUT); pinMode(IR2, INPUT);
+  door.attach(9); door.write(0);
+}
+
+void loop() {
+  bool car = !digitalRead(IR1) || !digitalRead(IR2);
+  if (car) {
+    clearSince = millis();
+    if (!isOpen) { door.write(90); isOpen = true;
+      Serial.println("Car detected, opening"); }
+  } else if (isOpen && millis() - clearSince > 1500) {
+    door.write(0); isOpen = false;
+    Serial.println("Garage clear, closing");
+  }
+}</pre></details>
+</div>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const L=160,S1=400,S2=560,DOOR=500,MAX=840;
+const cars=[{n:'A',c:0,dir:0,t:''},{n:'B',c:-400,dir:0,t:''}];
+let pk='',angle=0,target=0,clear=0,s1p=false,s2p=false,t0=performance.now(),last=t0,state='closed';
+const ser=$('serial');
+function log(m){const t=((performance.now()-t0)/1000).toFixed(1).padStart(5,' ');ser.textContent+='['+t+'s] '+m+'\n';const l=ser.textContent.split('\n');if(l.length>80)ser.textContent=l.slice(-70).join('\n');ser.scrollTop=ser.scrollHeight}
+function setPill(el,txt,cls){el.textContent=txt;el.className='pill '+(cls||'')}
+function frame(now){
+  const dt=Math.min(.05,(now-last)/1000);last=now;
+  let s1=false,s2=false;
+  for(const k of cars){
+    if(k.dir)k.c+=k.dir*120*dt;
+    const ah=cars.find(o=>o!==k&&o.c>k.c),bh=cars.find(o=>o!==k&&o.c<k.c);
+    if(ah&&k.c>ah.c-L-10){k.c=ah.c-L-10;if(k.dir>0)k.dir=0}
+    if(bh&&k.c<bh.c+L+10){k.c=bh.c+L+10;if(k.dir<0)k.dir=0}
+    if(angle<85&&k.c+L>DOOR-10&&k.c<DOOR)k.c=Math.min(k.c,DOOR-10-L);
+    if(k.c>=MAX){k.c=MAX;if(k.dir>0)k.dir=0}
+    if(k.c<=-400){k.c=-400;if(k.dir<0)k.dir=0}
+    s1=s1||(k.c<S1&&k.c+L>S1);s2=s2||(k.c<S2&&k.c+L>S2);
+  }
+  if(s1!==s1p){s1p=s1;log('IR1 '+(s1?'CAR DETECTED':'clear'))}
+  if(s2!==s2p){s2p=s2;log('IR2 '+(s2?'CAR DETECTED':'clear'))}
+  if(s1||s2){clear=0;if(target===0){target=90;log('Car detected -> servo.write(90), opening')}}
+  else if(target===90&&angle>=90){clear+=dt;if(clear>1.5){target=0;log('Garage clear -> servo.write(0), closing')}}
+  const step=90*dt;
+  if(angle<target){angle=Math.min(target,angle+step);if(angle===90){log('Servo at 90 deg: door OPEN');state='open'}}
+  else if(angle>target){angle=Math.max(target,angle-step);if(angle===0){log('Servo at 0 deg: door CLOSED');state='closed'}}
+  cars.forEach((k,i)=>{k.el.setAttribute('transform','translate('+k.c+',0)');const t=st(k);if(t!==k.t){k.t=t;log('Car '+k.n+': '+t);setPill($('st'+i),t,/inside|Crossing|Passing/.test(t)?'ok':'')}});
+  const inn=cars.filter(k=>k.c>=DOOR).length,full=inn===2&&cars.every(k=>!k.dir),pt=inn+'/'+full;
+  if(pt!==pk){pk=pt;log('Parking: '+inn+'/2 cars inside'+(full?' - PARKING FULL':''))}
+  $('sgn').textContent=full?'FULL':'FREE '+(2-inn);$('sg').setAttribute('fill',full?'#e5322d':'#1f9d5c');
+  setPill($('pp'),'Parking: '+inn+'/2'+(full?' FULL':''),full?'on':'');
+  $('doorg').setAttribute('transform','translate(0,'+(-200*angle/90)+')');
+  $('horn').setAttribute('transform','rotate('+angle+' 575 120)');
+  $('ang').textContent=Math.round(angle)+'\u00b0';
+  for(const [i,v] of [[1,s1],[2,s2]]){$('b'+i).classList.toggle('on',v);$('s'+i+'b').classList.toggle('on',v);setPill($('p'+i),'IR '+i+': '+(v?'car':'clear'),v?'on':'')}
+  const moving=angle!==target;
+  setPill($('pd'),'Door: '+(moving?(target?'opening':'closing'):(angle>=90?'open':'closed')),angle>=90&&!moving?'ok':'');
+  cars.forEach((k,i)=>{if(document.activeElement!==$('pos'+i))$('pos'+i).value=k.c});
+  requestAnimationFrame(frame);
+}
+function st(k){const f=k.c+L;
+ if(k.c<=-150)return 'Away';
+ if(k.c>=DOOR)return(k.c<S2&&f>S2)?'Passing IR 2':k.dir?(k.dir>0?'Driving in':'Leaving'):'Parked inside';
+ if(f>DOOR)return 'Crossing door';
+ if(angle<85&&f>=DOOR-10.5)return 'Waiting for door';
+ if(k.c<S1&&f>S1)return 'At IR 1';
+ return k.dir?(k.dir>0?'Approaching':'Backing away'):'Outside, stopped'}
+cars[0].el=$('carA');
+const eb=$('carA').cloneNode(true);eb.id='carB';eb.style.color='#2f6fd1';eb.querySelector('text').textContent='B';$('carA').after(eb);cars[1].el=eb;
+$('carctl').innerHTML=cars.map((k,i)=>`<div style="margin-bottom:10px"><div class="row"><b>Car ${k.n}</b><span class="pill" id="st${i}">Away</span></div><div class="row" style="margin:6px 0"><button class="primary" data-i="${i}" data-d="1">Drive in</button><button data-i="${i}" data-d="-1">Reverse out</button><button data-i="${i}" data-d="0">Stop</button></div><input type="range" id="pos${i}" min="-400" max="840" value="${k.c}" aria-label="Car ${k.n} position"></div>`).join('');
+$('carctl').onclick=e=>{const b=e.target.closest('button');if(!b)return;const k=cars[b.dataset.i];k.dir=+b.dataset.d;if(k.dir)log('Car '+k.n+(k.dir>0?' driving in':' reversing out'))};
+$('carctl').oninput=e=>{const i=+e.target.id.slice(3);cars[i].dir=0;cars[i].c=+e.target.value};
+$('reset').onclick=()=>{cars[0].c=0;cars[1].c=-400;cars.forEach(k=>{k.dir=0;k.t=''});angle=0;target=0;clear=0;ser.textContent='';t0=performance.now();log('System reset')};
+log('System ready. Door closed.');
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
