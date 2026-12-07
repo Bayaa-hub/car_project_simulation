@@ -4,10 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Automatic Garage Door Simulator</title>
+<meta name="theme-color" content="#f6eddd">
 <meta name="claude:search" content="Interactive simulation of an Arduino automatic garage door. Two IR sensors detect a car, a servo motor opens and closes the door, and a live serial monitor prints events. Drive the car in or out, or drag it by hand. Also called a smart garage or Arduino servo gate simulator.">
 <style>
-:root{--bg:#dfe5e8;--panel:#fff;--text:#1d252c;--muted:#5b6770;--line:#b9c3c9;--sky:#c9dbe6;--ground:#4a5159;--wall:#aab4ba;--inside:#8e99a0;--door:#f2f4f5;--accent:#ff6a13;--ok:#1f9d5c;--hit:#e5322d;--term:#10161b;--termtext:#7dff9f;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#12171b;--panel:#1c242a;--text:#e8edf0;--muted:#97a4ad;--line:#33414a;--sky:#223340;--ground:#2c3238;--wall:#46535c;--inside:#2f3a41;--door:#cdd4d8;--term:#080b0d}}
+:root{--bg:#e9eff4;--panel:#fff;--text:#12202c;--muted:#566877;--line:#c6d2dc;--sky1:#8fc1e6;--sky2:#e6f2fa;--sun:#ffd76a;--glow:#cfe3f1;--hover:#f0f5f9;--focus:#2f6fd1;--ground:#3d4650;--wall:#9fb0bc;--inside:#7f8f9b;--door:#f4f7f9;--accent:#ffb000;--ok:#12a36b;--hit:#ef4444;--term:#10161b;--termtext:#7dff9f;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark) and (min-width:99999px){:root:not([data-theme="light"]){--bg:#0d1319;--panel:#17212a;--text:#e8eff4;--muted:#9bacb8;--line:#2b3b47;--sky1:#0b1a2e;--sky2:#27425e;--sun:#e8eef5;--glow:#16314a;--hover:#223240;--focus:#7fb0ff;--ground:#262e35;--wall:#3e505c;--inside:#2a3640;--door:#cdd6dc;--term:#070a0c}}
 html{scroll-padding-top:env(safe-area-inset-top,0px)}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--text);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
@@ -16,14 +17,14 @@ h1{font-size:1.5rem;margin:0 0 4px;letter-spacing:-.01em}
 p.sub{margin:0 0 14px;color:var(--muted);max-width:60ch}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px;margin-bottom:12px}
 svg{width:100%;height:auto;display:block;border-radius:6px}
-.sky{fill:var(--sky)}.gr{fill:var(--ground)}.wall{fill:var(--wall)}.ins{fill:var(--inside)}.door{fill:var(--door);stroke:#8a959c}
+.sky{fill:url(#skyg)}.gr{fill:var(--ground)}.wall{fill:var(--wall)}.ins{fill:var(--inside)}.door{fill:var(--door);stroke:#8a959c}
 .beam{stroke:var(--ok);stroke-width:4;stroke-dasharray:8 6}.beam.on{stroke:var(--hit);stroke-width:7}
 .sbox{fill:#2a3238;stroke:var(--ok);stroke-width:3}.sbox.on{stroke:var(--hit)}
 .lbl{font:600 22px system-ui,sans-serif;fill:#fff}
 .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 button{font:inherit;font-weight:600;padding:9px 14px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--text);cursor:pointer;min-height:44px}
 button.primary{background:var(--accent);border-color:var(--accent);color:#1a0c00}
-button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
 .pill{padding:4px 10px;border-radius:99px;border:1px solid var(--line);font-size:.9rem;font-variant-numeric:tabular-nums}
 .pill.on{background:var(--hit);border-color:var(--hit);color:#fff}
 .pill.ok{background:var(--ok);border-color:var(--ok);color:#fff}
@@ -35,18 +36,60 @@ h2{font-size:1rem;margin:0 0 8px}
 pre.code{background:var(--term);color:#d7e2e8;font:12px/1.45 ui-monospace,Menlo,Consolas,monospace;padding:10px;border-radius:6px;overflow-x:auto;margin:8px 0 0}
 ol{margin:0;padding-left:20px}
 .wire{fill:none;stroke-width:3;stroke-linejoin:round}.ct{font:13px system-ui,sans-serif;fill:#fff}.tt{font:600 14px system-ui,sans-serif;fill:var(--text)}
+body{background:radial-gradient(1100px 380px at 50% -120px,var(--glow),var(--bg))}
+.card{border-radius:14px;padding:16px;box-shadow:0 1px 2px rgba(14,34,51,.06),0 8px 22px rgba(14,34,51,.08)}
+.hero{background:linear-gradient(120deg,#0e2233,#17506b);border-radius:16px;padding:22px;margin-bottom:14px;box-shadow:0 10px 26px rgba(14,34,51,.22)}
+.hero h1{color:#fff;margin:0 0 6px;font-size:1.7rem}.hero p{margin:0 0 12px;color:#bcd4e4;max-width:58ch}
+.tag{font-size:.82rem;padding:3px 11px;border-radius:99px;background:rgba(255,255,255,.12);color:#e6f1f8;border:1px solid rgba(255,255,255,.22)}
+button{transition:transform .08s,background .15s}button:hover{background:var(--hover)}button:active{transform:translateY(1px)}button.primary:hover{background:#ffc233}
+.card h2{font-size:1.05rem;display:flex;align-items:center;gap:8px}.card h2::before{content:"";width:6px;height:18px;border-radius:3px;background:var(--accent)}
+.pill{font-weight:600;background:var(--bg)}.pill.on,.pill.ok{background-clip:padding-box}
+#serial{box-shadow:inset 0 0 0 1px #1f2b33,inset 0 0 24px rgba(125,255,159,.06)}
+:root{--ink:#2b2118;--bg:#f6eddd;--panel:#fffaf0;--text:#2b2118;--muted:#6d5c4a;--line:#2b2118;--accent:#f4a340;--ok:#3f9b6e;--hit:#d9453b;--sky1:#bfe6e0;--sky2:#f6eddd;--sun:#f4b942;--wall:#e6c48e;--inside:#b8997a;--door:#fff6e6;--ground:#5b4d40;--term:#2b2118;--termtext:#b8f2c4;--hover:#fdf0d8;--focus:#2b2118;color-scheme:light}
+body{background:#f6eddd;font-family:"Avenir Next",Nunito,"Trebuchet MS",system-ui,sans-serif}
+.card{background:var(--panel);border:2px solid var(--ink);border-radius:20px;box-shadow:0 5px 0 var(--ink)}
+.hero{background:#f6eddd;border:2px solid var(--ink);border-radius:22px;box-shadow:0 5px 0 var(--ink)}
+.hero h1{color:var(--ink);font-size:2.2rem;letter-spacing:-.02em}.hero p{color:var(--muted)}
+.tag{background:var(--panel);color:var(--ink);border:2px solid var(--ink);font-weight:700}
+button{border:2px solid var(--ink);border-radius:12px;box-shadow:0 3px 0 var(--ink);background:var(--panel);color:var(--ink)}
+button:hover{background:var(--hover)}button.primary,button.primary:hover{background:var(--accent)}
+button:active{transform:translateY(3px);box-shadow:0 0 0 var(--ink)}
+.pill{border:2px solid var(--ink);background:var(--panel);font-weight:700}
+.pill.on{background:var(--hit);color:#fff}.pill.ok{background:var(--ok);color:#fff}
+svg{border:2px solid var(--ink)}
+.card h2{font-size:1.2rem}.card h2::before{display:none}
+#serial{border:2px solid var(--ink);box-shadow:none}
+:root{--sky1:#5ec4ff;--sky2:#ffe9c4;--wall:#f4b95a;--inside:#c99a6a;--ground:#3c4659;--hover:#fff0cf}
+html,body{min-height:100%}
+body{min-height:100vh;background:#f7f6f2}
+main{max-width:none;width:100%;margin:0;padding:18px clamp(14px,2.5vw,40px) 36px}
+.hero{background:#fffefb}
+button:hover{filter:brightness(1.07)}
+button[data-d="1"],button.primary{background:#2b2118;color:#fff}
+button[data-d="-1"]{background:#fffefb}
+button[data-d="0"]{background:#fffefb;color:#d9453b}
+#reset{background:#fcd34d}
+#fs{background:#2b2118;color:#fff}
+button{font-weight:800}
+button[data-i="0"][data-d="1"]{background:#e5322d;color:#fff}
+button[data-i="0"][data-d="-1"]{background:#fbc9c6;color:#2b2118}
+button[data-i="0"][data-d="0"]{background:#fffefb;color:#2b2118}
+button[data-i="1"][data-d="1"]{background:#2f6fd1;color:#fff}
+button[data-i="1"][data-d="-1"]{background:#c6dafa;color:#2b2118}
+button[data-i="1"][data-d="0"]{background:#fffefb;color:#2b2118}
 </style>
 </head>
 <body>
 <main>
-<h1>Automatic garage door simulator</h1>
-<p class="sub">Two IR sensors watch the driveway. A servo motor lifts the door when a car arrives and lowers it once the car is inside.</p>
+<header class="hero"><div><h1>Automatic garage door simulator</h1><p>Two IR sensors watch the driveway. A servo motor lifts the door when a car arrives and lowers it once the car is inside.</p><div class="row" style="gap:6px"><span class="tag">2 IR sensors</span><span class="tag">Servo motor</span><span class="tag">Serial monitor</span><span class="tag">2-car parking</span></div></div></header>
 
 <div class="card">
 <svg viewBox="0 0 1000 420" role="img" aria-label="Side view of a garage with a car, two IR sensors and a servo-driven door">
-<defs><clipPath id="clip"><rect x="480" y="150" width="60" height="200"/></clipPath></defs>
+<defs><linearGradient id="skyg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--sky1)"/><stop offset="1" style="stop-color:var(--sky2)"/></linearGradient><clipPath id="clip"><rect x="480" y="150" width="60" height="200"/></clipPath></defs>
 <rect class="sky" width="1000" height="350"/>
-<rect class="gr" y="350" width="1000" height="70"/>
+<circle cx="290" cy="72" r="30" style="fill:var(--sun)"/>
+<g fill="#fff" opacity=".75"><ellipse cx="120" cy="90" rx="60" ry="16"/><ellipse cx="160" cy="76" rx="36" ry="14"/><ellipse cx="400" cy="140" rx="50" ry="12"/><ellipse cx="430" cy="128" rx="28" ry="11"/></g>
+<rect class="gr" y="350" width="1000" height="70"/><rect y="350" width="1000" height="6" fill="#8d9aa4"/>
 <rect x="0" y="372" width="1000" height="6" fill="#e9c24a" opacity=".7" stroke-dasharray="40 30"/>
 <rect class="ins" x="500" y="150" width="500" height="200"/>
 <rect class="wall" x="500" y="90" width="500" height="60"/>
@@ -89,9 +132,9 @@ ol{margin:0;padding-left:20px}
 
 <div class="grid">
 <div class="card">
-<h2>Controls</h2>
+<h2>Try it yourself</h2>
 <div id="carctl"></div>
-<button id="reset">Reset simulation</button>
+<button id="reset">Reset simulation</button> <button id="fs">Full screen</button>
 <h2 style="margin-top:12px">How it works</h2>
 <ol>
 <li>Either IR sensor sees the car, so the servo turns to 90° and opens the door.</li>
@@ -100,7 +143,7 @@ ol{margin:0;padding-left:20px}
 </ol>
 </div>
 <div class="card">
-<h2>Serial monitor (9600 baud)</h2>
+<h2>Serial monitor <span class="pill">9600 baud</span></h2>
 <pre id="serial" aria-live="off"></pre>
 </div>
 </div>
@@ -219,6 +262,7 @@ const eb=$('carA').cloneNode(true);eb.id='carB';eb.style.color='#2f6fd1';eb.quer
 $('carctl').innerHTML=cars.map((k,i)=>`<div style="margin-bottom:10px"><div class="row"><b>Car ${k.n}</b><span class="pill" id="st${i}">Away</span></div><div class="row" style="margin:6px 0"><button class="primary" data-i="${i}" data-d="1">Drive in</button><button data-i="${i}" data-d="-1">Reverse out</button><button data-i="${i}" data-d="0">Stop</button></div><input type="range" id="pos${i}" min="-400" max="840" value="${k.c}" aria-label="Car ${k.n} position"></div>`).join('');
 $('carctl').onclick=e=>{const b=e.target.closest('button');if(!b)return;const k=cars[b.dataset.i];k.dir=+b.dataset.d;if(k.dir)log('Car '+k.n+(k.dir>0?' driving in':' reversing out'))};
 $('carctl').oninput=e=>{const i=+e.target.id.slice(3);cars[i].dir=0;cars[i].c=+e.target.value};
+$('fs').onclick=()=>{if(document.fullscreenElement){document.exitFullscreen()}else{document.documentElement.requestFullscreen().catch(()=>log('Full screen is blocked here. Open the page in its own tab.'))}};
 $('reset').onclick=()=>{cars[0].c=0;cars[1].c=-400;cars.forEach(k=>{k.dir=0;k.t=''});angle=0;target=0;clear=0;ser.textContent='';t0=performance.now();log('System reset')};
 log('System ready. Door closed.');
 requestAnimationFrame(frame);
